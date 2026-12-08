@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>English Review – Interactive Quiz</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#172033;--muted:#65718a;--line:#e2e8f0;--blue:#315efb;--green:#138a55;--red:#c83d4d;--soft:#edf2ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial}
+header{background:linear-gradient(120deg,#233e9b,#4778ff);color:white;padding:28px 18px}
+.wrap{max-width:980px;margin:auto;padding:0 16px}
+h1{margin:0 0 6px;font-size:clamp(24px,4vw,34px)}header p{margin:0;color:#e4eaff}
+main{padding:22px 0 50px}.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:16px}
+.pill{background:white;border:1px solid var(--line);border-radius:999px;padding:8px 13px;font-weight:650}
+.progress{height:8px;background:#dce4f3;border-radius:20px;overflow:hidden;flex:1;min-width:130px}.progress>div{height:100%;width:0;background:var(--blue);transition:width .2s}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 4px 16px #1a2a4a08}
+.section-title{display:flex;align-items:center;gap:9px;margin:0 0 12px;font-size:20px}.tag{font-size:12px;background:var(--soft);color:#294bc3;border-radius:6px;padding:3px 8px}
+.q{padding:15px 0;border-top:1px solid var(--line)}.q:first-of-type{border-top:0}.q h3{font-size:16px;margin:0 0 10px}.opts{display:grid;gap:8px}
+.option{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;transition:.15s}
+.option:hover{border-color:#8ba4ff;background:#f8faff}.option input{margin-top:5px;accent-color:var(--blue)}
+.option.selected{border-color:var(--blue);background:#f2f5ff}.option.correct{border-color:var(--green);background:#effaf4}.option.wrong{border-color:var(--red);background:#fff2f3}
+.feedback{display:none;margin-top:9px;padding:10px 12px;border-radius:9px;font-size:14px}.feedback.show{display:block}.feedback.good{background:#effaf4;color:#12633f}.feedback.bad{background:#fff2f3;color:#9d2938}
+.reading{background:#f8faff;border-left:4px solid #7893ff;padding:14px 16px;border-radius:8px;margin:10px 0 14px;color:#29344d}
+button{border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer}
+.primary{background:var(--blue);color:white}.secondary{background:#e9eef8;color:#26334d}.danger{background:#fff0f1;color:#a72d3a}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}.result{display:none}.result.show{display:block}.score{font-size:34px;font-weight:800;color:var(--blue)}.muted{color:var(--muted);font-size:14px}
+.jump{display:flex;gap:6px;flex-wrap:wrap}.jump button{padding:6px 10px;font-size:13px;background:white;border:1px solid var(--line)}
+.jump button.done{background:#e9efff;border-color:#9bb0ff}
+@media(max-width:600px){.panel{padding:14px}.toolbar{align-items:stretch}.pill{font-size:14px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>English Review – Practice Test</h1><p>45 câu trắc nghiệm • Grammar & Reading • Chấm điểm và giải thích tự động</p></div></header>
+<main class="wrap">
+<div class="toolbar">
+ <div class="pill" id="timer">⏱ 00:00</div>
+ <div class="progress"><div id="bar"></div></div>
+ <div class="pill" id="answered">Đã làm: 0/45</div>
+</div>
+<div class="panel">
+ <div class="section-title">Hướng dẫn làm bài <span class="tag">Luyện tập</span></div>
+ <p style="margin:0">Chọn một đáp án cho mỗi câu. Bạn có thể làm theo thứ tự bất kỳ. Nhấn <b>Nộp bài</b> để xem điểm, đáp án đúng và giải thích.</p>
+ <div class="jump" id="jump"></div>
+</div>
+<div class="panel" id="questionPanel">
+ <div class="toolbar"><span class="pill" id="sectionLabel">Phần 1</span><span class="pill" id="questionLabel">Câu 1/45</span></div>
+ <div id="questionHost"></div>
+ <div class="actions">
+  <button class="secondary" id="prev">← Câu trước</button>
+  <button class="primary" id="next" disabled>Câu tiếp theo →</button>
+  <button class="primary" id="finish" style="display:none">Xem kết quả</button>
+ </div>
+</div>
+<div class="actions">
+ <button class="danger" id="reset">Làm lại từ đầu</button>
+</div>
+<div class="panel result" id="result">
+ <div class="section-title">Kết quả bài làm</div>
+ <div class="score" id="score"></div><div id="summary"></div>
+ <p class="muted">Sau khi nộp bài, đáp án đúng và giải thích sẽ hiện ngay dưới từng câu.</p>
+</div>
+</main>
+<script>
+const sections = [
+{title:"GRAMMAR – Exercise 1: Present Simple",qs:[
+["Alina _____ to work at 8 am and _____ a break for lunch at noon.",["go / take","goes / takes","is going / is taking","going / taking"],1,"Chủ ngữ Alina (ngôi thứ ba số ít) nên động từ hiện tại đơn thêm -s/-es: goes, takes."],
+["They _____ dinner around seven, but they _____ to bed until eleven.",["has / doesn’t go","have / don’t go","are having / aren’t going","have / doesn’t go"],1,"They là chủ ngữ số nhiều: have; phủ định hiện tại đơn dùng don’t + động từ nguyên mẫu."],
+["Kamal often _____ until midnight, but he _____ until 10 am.",["stay up / don’t wake up","stays up / doesn’t wake up","is staying up / isn’t waking up","stays up / don’t wake up"],1,"Kamal/he là ngôi thứ ba số ít: stays; phủ định dùng doesn’t + wake."],
+["_____ you _____ tired after work every day?",["Are / feel","Do / feel","Does / feel","Do / feels"],1,"Câu hỏi hiện tại đơn với động từ thường và chủ ngữ you: Do + you + V nguyên mẫu?"],
+["_____ he _____ asleep easily every night?",["Do / fall","Is / falling","Does / fall","Does / falls"],2,"He dùng trợ động từ Does; sau Does, động từ chính ở dạng nguyên mẫu fall."]
+]},
+{title:"GRAMMAR – Exercise 2: Adverbs of frequency",qs:[
+["I _____ TV after I get home from school.",["watch often","often watch","often am watching","am often watch"],1,"Trạng từ tần suất thường đứng trước động từ thường: often watch."],
+["We _____ home late from work.",["get sometimes","sometimes get","get are sometimes","sometimes gets"],1,"Sometimes thường đứng trước động từ thường get."],
+["They _____ breakfast before they leave the house.",["don’t usually have","usually don’t has","don’t have usually","doesn’t usually have"],0,"Usually thường đứng sau trợ động từ phủ định don’t và trước động từ chính: don’t usually have."],
+["My sister and I _____ running.",["go three times a week","three times a week go","goes three times a week","are go three times a week"],0,"Cụm chỉ tần suất thường đặt cuối câu: go running three times a week."],
+["_____ late at weekends?",["Do you always stay up","Always do you stay up","Do always you stay up","Are you always stay up"],0,"Câu hỏi hiện tại đơn: Do + you + always + stay up?"]
+]},
+{title:"GRAMMAR – Exercise 3: Present Simple or Present Continuous",qs:[
+["_____ a video about cooking at the moment.",["I’m watching","I watch","I watches","I watching"],0,"At the moment diễn tả hành động đang xảy ra: hiện tại tiếp diễn (am/is/are + V-ing)."],
+["He _____ fishing once a month with a friend.",["is going","goes","going","go"],1,"Once a month là thói quen/lặp lại nên dùng hiện tại đơn; he + goes."],
+["_____ the piano every day?",["Are you playing","Do you play","Does you play","You are playing"],1,"Every day chỉ thói quen; câu hỏi với you dùng Do you play?"],
+["_____ our homework right now.",["We don’t do","We’re not doing","We not doing","We aren’t do"],1,"Right now chỉ hành động đang diễn ra; phủ định hiện tại tiếp diễn: are not + V-ing."],
+["_____ how to speak French these days?",["Are you learning","Do you learn","Are you learn","Does you learning"],0,"These days nói về quá trình đang diễn ra trong giai đoạn hiện tại; dùng hiện tại tiếp diễn."]
+]},
+{title:"GRAMMAR – Exercise 4: Modal verbs",qs:[
+["You _____ throw the ball so hard. You will hurt someone!",["can","don’t have to","mustn’t"],2,"Mustn’t diễn tả sự cấm đoán/không được phép làm."],
+["We _____ play football today because the park is closed.",["can’t","don’t have to","mustn’t"],0,"Can’t diễn tả không thể/không có khả năng thực hiện vì công viên đóng cửa."],
+["She _____ wear a helmet. It’s not necessary for this activity.",["can’t","doesn’t have to","mustn’t"],1,"Doesn’t have to = không cần thiết, không bắt buộc."],
+["They _____ take a fifteen-minute break. It’s allowed.",["can","have to","mustn’t"],0,"Can diễn tả sự cho phép: được phép nghỉ 15 phút."],
+["Of course, you _____ run very fast to win the race.",["can","don’t have to","have to"],2,"Have to diễn tả điều cần thiết/bắt buộc trong ngữ cảnh này."]
+]},
+{title:"GRAMMAR – Exercise 5: Verb + -ing",qs:[
+["_____ how to play squash takes time.",["Be learn","Learning","To learning","Learns"],1,"Động từ làm chủ ngữ thường dùng dạng V-ing: Learning."],
+["Michael is worried about _____ the best squash player.",["be","being","been","is"],1,"Sau giới từ about dùng danh động từ V-ing: being."],
+["_____ sport on TV is one of my favourite things to do.",["Watch","Watched","Watching","Watches"],2,"V-ing Watching làm chủ ngữ của câu."],
+["We can’t go _____ if there isn’t any snow.",["ski","skiing","skis","to ski"],1,"Cấu trúc go + V-ing dùng cho hoạt động thể thao/giải trí: go skiing."],
+["_____ a break from sport is a good idea if you’re tired.",["Take","Takes","Taking","Taken"],2,"Taking a break là cụm V-ing làm chủ ngữ."]
+]},
+{title:"GRAMMAR – Exercise 6: Comparatives & Superlatives",qs:[
+["John is fast, but Jeremy is _____ than John.",["fast","faster","fastest","more fast"],1,"Có than nên dùng so sánh hơn. Fast là tính từ ngắn: faster."],
+["That was a good performance. In fact, it was the _____ performance of the night.",["better","best","goodest","more good"],1,"So sánh nhất với tính từ good là the best."],
+["He’s bad at baseball, but his teammate is _____ than him.",["worse","worst","badder","more bad"],0,"Bad là bất quy tắc: bad – worse – worst. Có than nên dùng worse."],
+["These uniforms are expensive. They’re the _____ uniforms we’ve ever had.",["more expensive","most expensive","expensiver","expensive"],1,"So sánh nhất của tính từ dài expensive: the most expensive."],
+["This stadium is big. In fact, I think it’s _____ than the stadium we played in last year.",["big","bigger","biggest","the bigger"],1,"Có than nên dùng so sánh hơn. Big gấp đôi phụ âm cuối: bigger."]
+]},
+{title:"GRAMMAR – Exercise 7: Past Simple & Past Continuous",qs:[
+["I _____ an email to my professor when you called.",["wrote","was writing","am writing","write"],1,"Hành động đang diễn ra thì hành động khác xen vào: was writing when you called."],
+["Alan dropped the device while we _____ to learn how to use it.",["tried","were trying","are trying","try"],1,"While thường đi với hành động đang diễn ra trong quá khứ: were trying."],
+["They _____ the mountain because it was snowing heavily.",["didn’t climb","weren’t climbing","doesn’t climb","not climbed"],0,"Hành động không xảy ra vì trời tuyết; quá khứ đơn phủ định: didn’t + V nguyên mẫu."],
+["He _____ when you rang the doorbell.",["didn’t sleep","wasn’t sleeping","isn’t sleeping","doesn’t sleep"],1,"Hành động đang diễn ra tại thời điểm chuông cửa reo: wasn’t sleeping."],
+["_____ on the radio when you switched it on?",["Did she speak","Was she speaking","Is she speaking","Does she speak"],1,"Hành động đang diễn ra khi một hành động khác xen vào: Was she speaking?"]
+]},
+{title:"READING 1 – Drone deliveries",reading:"Imagine you order a pizza and ten minutes later, it comes from the sky. Or you place an online order for medicine from a pharmacy and the package arrives at your home soon after. Companies in places all over the world have begun making deliveries using drones. Drones reduce the need for cars and motorbikes, save petrol, are faster and never get stuck in traffic. However, setting up a drone system costs a lot, so mainly large companies and chain shops can use them. Drones drop packages from above with a little parachute. In places such as Rwanda, drones can quickly deliver emergency supplies to hard-to-reach areas.",qs:[
+["The writer believes drone delivery is _____.",["nothing but a dream","a reality no one wants","becoming more popular","not safe for deliveries"],2,"Bài đọc nói dịch vụ giao hàng bằng drone đang nhanh chóng trở thành hiện thực và nhiều công ty đã bắt đầu sử dụng."],
+["The writer suggests that drones will _____.",["make traffic problems worse","reduce the number of cars on the road","increase the need for petrol","lower the cost of goods and services"],1,"Drone delivery giảm nhu cầu dùng phương tiện giao hàng truyền thống như ô tô và xe máy."],
+["Some companies won’t be able to use drones because _____.",["they don’t like them","it costs a lot to make deliveries","it costs a lot to set up the system","they prefer to use drivers"],2,"Đoạn văn nêu rõ chi phí thiết lập hệ thống drone rất cao."],
+["How are packages delivered to a home?",["The drone lands in the garden","A parachute lets the package fall slowly","A driver leaves the package at the door","The package is thrown by a person"],1,"Drone thả gói hàng từ trên cao và một chiếc dù nhỏ mở ra để gói hàng rơi từ từ, an toàn."],
+["What is one benefit of drones mentioned in the article?",["They are faster and avoid traffic","They are free to operate","They can deliver every product everywhere","They always land at the front door"],0,"Bài đọc nêu drone nhanh hơn và không bị kẹt xe."]
+]},
+{title:"READING 2 – Strange sports!",reading:"Chess boxing combines one round of chess followed by one round of boxing. The first player to win at chess or in a boxing match wins. Pea shooting is played in Witcham, UK. Competitors blow a pea through a straw towards a round board and score according to how close the pea hits the centre. Egg throwing involves throwing an egg as far as possible without breaking it. Some young Germans developed a way to spin an egg as they threw it so it landed on its end still spinning and unbroken.",qs:[
+["The sport of chess boxing involves _____.",["moving boxes","boxing and moving chess pieces","moving chess pieces only","running and boxing"],1,"Chess boxing kết hợp một hiệp chơi cờ vua và một hiệp quyền anh."],
+["In the sport of pea shooting, a player shoots a pea with a _____.",["board","drink","straw","laser"],2,"Người chơi thổi hạt đậu qua một ống hút (straw)."],
+["In a pea-shooting competition, players get more points if they _____.",["hit the board with more peas","hit a certain place on the board","use a guide to help them shoot","stand farther away"],1,"Điểm phụ thuộc vào việc hạt đậu trúng gần tâm bảng đến mức nào."],
+["In the sport of egg throwing, you have to _____.",["break as many eggs as you can","throw as many eggs as you can and not break any","throw an egg as far as you can and not break it","spin an egg without throwing it"],2,"Mục tiêu là ném trứng đi xa nhất có thể mà không làm vỡ trứng."],
+["Some young Germans _____.",["made an egg that didn’t break","used a throwing style that didn’t break an egg","have the record for breaking the most eggs","invented pea shooting"],1,"Các bạn trẻ Đức tìm ra cách xoay quả trứng khi ném để trứng tiếp đất mà không vỡ."]
+]}
+];
+const letters=["A","B","C","D"];
+let flat=[],answers={},current=0,submitted=false,seconds=0;
+sections.forEach((s,si)=>s.qs.forEach((q,qi)=>flat.push({q,si,qi})));
+const total=flat.length;
+const host=document.getElementById("questionHost");
+function renderQuestion(){
+ const item=flat[current],q=item.q;
+ document.getElementById("sectionLabel").textContent=sections[item.si].title;
+ document.getElementById("questionLabel").textContent=`Câu ${current+1}/${total}`;
+ document.getElementById("bar").style.width=((current+1)/total*100)+"%";
+ host.innerHTML="";
+ if(item.qi===0 && sections[item.si].reading){
+  const r=document.createElement("div");r.className="reading";r.textContent=sections[item.si].reading;host.appendChild(r);
+ }
+ const h=document.createElement("h2");h.style.fontSize="19px";h.textContent=q[0];host.appendChild(h);
+ const opts=document.createElement("div");opts.className="opts";
+ q[1].forEach((o,oi)=>{
+  const lab=document.createElement("label");lab.className="option";
+  const inp=document.createElement("input");inp.type="radio";inp.name="answer";inp.value=oi;
+  const span=document.createElement("span");span.textContent=letters[oi]+". "+o;
+  lab.append(inp,span);opts.appendChild(lab);
+  if(answers[current]===oi){inp.checked=true;lab.classList.add("selected")}
+  if(answers[current]!==undefined){
+   inp.disabled=true;
+   if(oi===q[2])lab.classList.add("correct");
+   else if(oi===answers[current])lab.classList.add("wrong");
+  }
+  inp.addEventListener("change",()=>choose(oi));
+ });
+ host.appendChild(opts);
+ const fb=document.createElement("div");fb.className="feedback";fb.id="feedback";host.appendChild(fb);
+ if(answers[current]!==undefined)showFeedback();
+ document.getElementById("prev").disabled=current===0;
+ document.getElementById("next").style.display=current===total-1?"none":"inline-block";
+ document.getElementById("finish").style.display=current===total-1?"inline-block":"none";
+ document.getElementById("next").disabled=answers[current]===undefined;
+ document.getElementById("finish").disabled=answers[current]===undefined;
+ updateProgress();
+}
+function choose(oi){
+ if(submitted||answers[current]!==undefined)return;
+ answers[current]=oi;showFeedback();
+ const q=flat[current].q;
+ host.querySelectorAll('input[name="answer"]').forEach(x=>x.disabled=true);
+ host.querySelectorAll(".option").forEach((el,i)=>{if(i===q[2])el.classList.add("correct");else if(i===oi)el.classList.add("wrong")});
+ document.getElementById("next").disabled=false;
+ document.getElementById("finish").disabled=false;
+ updateProgress();
+}
+function showFeedback(){
+ const q=flat[current].q,chosen=answers[current],fb=document.getElementById("feedback");
+ fb.className="feedback show "+(chosen===q[2]?"good":"bad");
+ fb.innerHTML=(chosen===q[2]?"<b>Chính xác!</b> ":"<b>Chưa đúng.</b> Đáp án đúng: <b>"+letters[q[2]]+". "+q[1][q[2]]+"</b>. ")+q[3];
+}
+function updateProgress(){
+ const n=Object.keys(answers).length;
+ document.getElementById("answered").textContent=`Đã làm: ${n}/${total}`;
+}
+document.getElementById("prev").onclick=()=>{if(current>0){current--;renderQuestion()}};
+document.getElementById("next").onclick=()=>{if(current<total-1){current++;renderQuestion()}};
+document.getElementById("finish").onclick=finish;
+function finish(){
+ if(submitted)return;
+ const unanswered=flat.findIndex((_,i)=>answers[i]===undefined);
+ if(unanswered!==-1){current=unanswered;renderQuestion();alert("Bạn hãy hoàn thành câu còn thiếu trước khi xem kết quả.");return}
+ submitted=true;
+ const correct=flat.reduce((n,x,i)=>n+(answers[i]===x.q[2]?1:0),0);
+ const result=document.getElementById("result");result.classList.add("show");
+ document.getElementById("score").textContent=correct+"/"+total+" câu đúng";
+ document.getElementById("summary").textContent=`Bạn đạt ${(correct/total*10).toFixed(2)}/10 điểm (${Math.round(correct/total*100)}%).`;
+ document.getElementById("questionPanel").style.display="none";
+ result.scrollIntoView({behavior:"smooth"});
+}
+document.getElementById("reset").onclick=()=>{if(confirm("Bạn muốn xóa toàn bộ đáp án và làm lại?"))location.reload()};
+setInterval(()=>{if(!submitted){seconds++;const m=String(Math.floor(seconds/60)).padStart(2,"0"),s=String(seconds%60).padStart(2,"0");document.getElementById("timer").textContent="⏱ "+m+":"+s}},1000);
+renderQuestion();
+</script>
+</body></html>
